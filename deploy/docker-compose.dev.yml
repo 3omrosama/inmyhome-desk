@@ -1,0 +1,92 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: coredesk-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coredesk}
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres_dev_pw}
+      COREDESK_MIGRATOR_PASSWORD: ${COREDESK_MIGRATOR_PASSWORD:-coredesk_migrator_dev_pw}
+      COREDESK_APP_PASSWORD: ${COREDESK_APP_PASSWORD:-coredesk_app_dev_pw}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - coredesk_dev_pg_data:/var/lib/postgresql/data
+      - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-postgres} -d ${POSTGRES_DB:-coredesk}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: coredesk-dev-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD:-coredesk_redis_dev_pw}
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - coredesk_dev_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-coredesk_redis_dev_pw} ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    # Upstream Docker Hub minio/minio & quay.io/minio/minio were removed in 2026;
+    # Chainguard provides maintained non-root (UID 65532) MinIO + mc builds.
+    image: cgr.dev/chainguard/minio:latest
+    container_name: coredesk-dev-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-coredesk_minio_dev}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-coredesk_minio_dev_secret}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - coredesk_dev_minio_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /minio/health/live HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ \"$$line\" == *\"200 OK\"* ]]",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: coredesk-dev-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-coredesk_minio_dev}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-coredesk_minio_dev_secret}
+      MC_CONFIG_DIR: /tmp/.mc
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mc alias set local http://minio:9000 "$${MINIO_ACCESS_KEY}" "$${MINIO_SECRET_KEY}"
+        mc mb --ignore-existing local/coredesk-avatars
+        mc mb --ignore-existing local/coredesk-attachments
+        mc anonymous set none local/coredesk-avatars
+        mc anonymous set none local/coredesk-attachments
+
+volumes:
+  coredesk_dev_pg_data:
+  coredesk_dev_redis_data:
+  coredesk_dev_minio_data:
