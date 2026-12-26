@@ -1,0 +1,6 @@
+{
+  "name": "CoreDesk — Enterprise ITSM & IT Asset Management",
+  "description": "Multi-tenant enterprise IT service management and IT asset management SaaS prototype for IT departments and service providers in Egypt, with full Arabic/English (RTL/LTR) and dark/light theme support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
