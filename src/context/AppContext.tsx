@@ -40,7 +40,9 @@ import { getTranslation } from '../i18n/translations';
 import {
   addYearsIso,
   computeStockStatus,
+  countRecordsForLocation,
   getTodayIso,
+  matchesBilingual,
   nextSequentialId,
 } from '../utils/domainUtils';
 
@@ -838,7 +840,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [updateCurrentDataset, pushToast, t.toast]
   );
 
-  // Organization Directory CRUD
+  // Organization Directory CRUD with referential integrity & rename cascades
   const upsertEmployee = useCallback(
     (input: {
       id?: string;
@@ -851,23 +853,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const loc =
         currentDataset.locations.find((l) => l.id === input.locationId) ??
         currentDataset.locations[0];
+      if (!loc) return;
+
       if (input.id) {
+        const oldEmp = currentDataset.employees.find((e) => e.id === input.id);
+        const newName = { en: input.name, ar: input.name };
+        const newInitials = deriveInitials(input.name);
         updateCurrentDataset((prev) => ({
           ...prev,
           employees: prev.employees.map((e) =>
             e.id === input.id
               ? {
                   ...e,
-                  name: { en: input.name, ar: input.name },
+                  name: newName,
                   role: { en: input.role, ar: input.role },
                   department: { en: input.department, ar: input.department },
                   locationId: loc.id,
                   location: loc.name,
                   email: input.email,
-                  initials: deriveInitials(input.name),
+                  initials: newInitials,
                 }
               : e
           ),
+          assets: oldEmp
+            ? prev.assets.map((a) =>
+                matchesBilingual(a.assignedTo, oldEmp.name)
+                  ? { ...a, assignedTo: newName }
+                  : a
+              )
+            : prev.assets,
+          tickets: oldEmp
+            ? prev.tickets.map((tk) => ({
+                ...tk,
+                assignee: matchesBilingual(tk.assignee, oldEmp.name) ? newName : tk.assignee,
+                assigneeInitials: matchesBilingual(tk.assignee, oldEmp.name)
+                  ? newInitials
+                  : tk.assigneeInitials,
+                requester: matchesBilingual(tk.requester, oldEmp.name) ? newName : tk.requester,
+              }))
+            : prev.tickets,
+          tasks: oldEmp
+            ? prev.tasks.map((tsk) =>
+                matchesBilingual(tsk.assignee, oldEmp.name)
+                  ? { ...tsk, assignee: newName }
+                  : tsk
+              )
+            : prev.tasks,
+          requests: oldEmp
+            ? prev.requests.map((req) =>
+                matchesBilingual(req.requester, oldEmp.name)
+                  ? { ...req, requester: newName }
+                  : req
+              )
+            : prev.requests,
+          departments: oldEmp
+            ? prev.departments.map((dep) =>
+                matchesBilingual(dep.head, oldEmp.name) ? { ...dep, head: newName } : dep
+              )
+            : prev.departments,
+          locations: oldEmp
+            ? prev.locations.map((l) =>
+                matchesBilingual(l.manager, oldEmp.name) ? { ...l, manager: newName } : l
+              )
+            : prev.locations,
         }));
       } else {
         sessionSeqRef.current += 1;
@@ -895,18 +943,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       pushToast(t.toast.recordSaved, 'success');
     },
-    [currentDataset.employees, currentDataset.locations, updateCurrentDataset, pushToast, t.toast.recordSaved]
+    [
+      currentDataset.employees,
+      currentDataset.locations,
+      updateCurrentDataset,
+      pushToast,
+      t.toast.recordSaved,
+    ]
   );
 
   const deleteEmployee = useCallback(
     (id: string) => {
+      const target = currentDataset.employees.find((e) => e.id === id);
+      if (!target) return;
+      const poolLabel = { en: 'Central IT Pool', ar: 'مخزن تقنية المعلومات' };
+      const unassignedLabel = { en: 'Unassigned', ar: 'غير مسند' };
+
       updateCurrentDataset((prev) => ({
         ...prev,
         employees: prev.employees.filter((e) => e.id !== id),
+        assets: prev.assets.map((a) =>
+          matchesBilingual(a.assignedTo, target.name)
+            ? {
+                ...a,
+                assignedTo: poolLabel,
+                status: a.status === 'in_use' ? 'available' : a.status,
+              }
+            : a
+        ),
+        tickets: prev.tickets.map((tk) =>
+          matchesBilingual(tk.assignee, target.name)
+            ? {
+                ...tk,
+                assignee: unassignedLabel,
+                assigneeAvatar: undefined,
+                assigneeInitials: '--',
+              }
+            : tk
+        ),
       }));
       pushToast(t.toast.recordDeleted, 'info');
     },
-    [updateCurrentDataset, pushToast, t.toast.recordDeleted]
+    [currentDataset.employees, updateCurrentDataset, pushToast, t.toast.recordDeleted]
   );
 
   const upsertDepartment = useCallback(
@@ -918,19 +996,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       annualBudgetEgp: number;
     }) => {
       if (input.id) {
+        const oldDep = currentDataset.departments.find((d) => d.id === input.id);
+        const newName = { en: input.name, ar: input.name };
         updateCurrentDataset((prev) => ({
           ...prev,
           departments: prev.departments.map((d) =>
             d.id === input.id
               ? {
                   ...d,
-                  name: { en: input.name, ar: input.name },
+                  name: newName,
                   head: { en: input.head, ar: input.head },
                   employeesCount: input.employeesCount,
                   annualBudgetEgp: input.annualBudgetEgp,
                 }
               : d
           ),
+          tickets: oldDep
+            ? prev.tickets.map((tk) =>
+                matchesBilingual(tk.department, oldDep.name)
+                  ? { ...tk, department: newName }
+                  : tk
+              )
+            : prev.tickets,
+          assets: oldDep
+            ? prev.assets.map((a) =>
+                matchesBilingual(a.department, oldDep.name)
+                  ? { ...a, department: newName }
+                  : a
+              )
+            : prev.assets,
+          employees: oldDep
+            ? prev.employees.map((emp) =>
+                matchesBilingual(emp.department, oldDep.name)
+                  ? { ...emp, department: newName }
+                  : emp
+              )
+            : prev.employees,
+          requests: oldDep
+            ? prev.requests.map((req) =>
+                matchesBilingual(req.department, oldDep.name)
+                  ? { ...req, department: newName }
+                  : req
+              )
+            : prev.requests,
         }));
       } else {
         sessionSeqRef.current += 1;
@@ -950,7 +1058,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       pushToast(t.toast.recordSaved, 'success');
     },
-    [updateCurrentDataset, pushToast, t.toast.recordSaved]
+    [currentDataset.departments, updateCurrentDataset, pushToast, t.toast.recordSaved]
   );
 
   const deleteDepartment = useCallback(
@@ -974,19 +1082,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       staffCount: number;
     }) => {
       if (input.id) {
+        const oldLoc = currentDataset.locations.find((l) => l.id === input.id);
+        const newName = { en: input.name, ar: input.name };
         updateCurrentDataset((prev) => ({
           ...prev,
+          currentUser:
+            oldLoc && matchesBilingual(prev.currentUser.location, oldLoc.name)
+              ? { ...prev.currentUser, location: newName }
+              : prev.currentUser,
           locations: prev.locations.map((l) =>
             l.id === input.id
               ? {
                   ...l,
-                  name: { en: input.name, ar: input.name },
+                  name: newName,
                   governorate: { en: input.governorate, ar: input.governorate },
                   address: { en: input.address, ar: input.address },
                   manager: { en: input.manager, ar: input.manager },
                   staffCount: input.staffCount,
                 }
               : l
+          ),
+          tickets: prev.tickets.map((tk) =>
+            tk.locationId === input.id ? { ...tk, location: newName } : tk
+          ),
+          assets: prev.assets.map((a) =>
+            a.locationId === input.id ? { ...a, location: newName } : a
+          ),
+          inventory: prev.inventory.map((inv) =>
+            inv.locationId === input.id ? { ...inv, location: newName } : inv
+          ),
+          maintenance: prev.maintenance.map((m) =>
+            m.locationId === input.id ? { ...m, location: newName } : m
+          ),
+          employees: prev.employees.map((emp) =>
+            emp.locationId === input.id ? { ...emp, location: newName } : emp
           ),
         }));
       } else {
@@ -1008,11 +1137,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       pushToast(t.toast.recordSaved, 'success');
     },
-    [updateCurrentDataset, pushToast, t.toast.recordSaved]
+    [currentDataset.locations, updateCurrentDataset, pushToast, t.toast.recordSaved]
   );
 
   const deleteLocation = useCallback(
     (id: string) => {
+      if (currentDataset.locations.length <= 1) {
+        pushToast(t.toast.locationDeleteLastBlocked, 'warning');
+        return;
+      }
+      const linkedCount = countRecordsForLocation(currentDataset, id);
+      if (linkedCount > 0) {
+        pushToast(t.toast.locationDeleteBlocked, 'warning');
+        return;
+      }
       if (locationFilter === id) {
         setLocationFilter('all');
       }
@@ -1022,7 +1160,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       pushToast(t.toast.recordDeleted, 'info');
     },
-    [locationFilter, updateCurrentDataset, pushToast, t.toast.recordDeleted]
+    [
+      currentDataset,
+      locationFilter,
+      updateCurrentDataset,
+      pushToast,
+      t.toast.locationDeleteBlocked,
+      t.toast.locationDeleteLastBlocked,
+      t.toast.recordDeleted,
+    ]
   );
 
   const upsertVendor = useCallback(

@@ -30,6 +30,7 @@ export const TopBar: React.FC = () => {
     tickets,
     assets,
     inventory,
+    maintenance,
     employees,
     departments,
     locations,
@@ -120,6 +121,19 @@ export const TopBar: React.FC = () => {
       }
     });
 
+    maintenance.forEach((item) => {
+      const hay = `${item.id} ${item.title.en} ${item.title.ar} ${item.assetTag} ${item.vendor.en} ${item.vendor.ar} ${item.location.en} ${item.location.ar} ${item.type.en} ${item.type.ar}`.toLowerCase();
+      if (hay.includes(q)) {
+        hits.push({
+          id: `m-${item.id}`,
+          section: 'maintenance',
+          sectionLabel: t.nav.maintenance,
+          title: item.title[language],
+          meta: `${item.id} · ${item.assetTag} · ${item.location[language]}`,
+        });
+      }
+    });
+
     employees.forEach((item) => {
       const hay = `${item.code} ${item.name.en} ${item.name.ar} ${item.role.en} ${item.role.ar} ${item.department.en} ${item.department.ar} ${item.email}`.toLowerCase();
       if (hay.includes(q)) {
@@ -178,6 +192,7 @@ export const TopBar: React.FC = () => {
     tickets,
     assets,
     inventory,
+    maintenance,
     employees,
     departments,
     locations,
@@ -250,7 +265,7 @@ export const TopBar: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
-            aria-label="Open navigation menu"
+            aria-label={t.a11y.openNav}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-elevated text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink lg:hidden"
           >
             <Menu className="h-4 w-4" />
@@ -325,7 +340,7 @@ export const TopBar: React.FC = () => {
             type="button"
             onClick={toggleLanguage}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-elevated px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-hover hover:text-ink whitespace-nowrap shrink-0"
-            aria-label="Switch language"
+            aria-label={t.a11y.switchLanguage}
           >
             <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
             <span>{t.common.language}</span>

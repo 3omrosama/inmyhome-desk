@@ -18,6 +18,7 @@ import {
 import { BRAND_CONFIG } from '../../config/brand';
 import { useApp } from '../../context/AppContext';
 import { NavSection } from '../../types/itsm';
+import { isActiveTicketStatus } from '../../utils/domainUtils';
 
 interface NavItemConfig {
   id: NavSection;
@@ -58,9 +59,7 @@ export const Sidebar: React.FC = () => {
   const [wsOpen, setWsOpen] = useState(false);
   const wsRef = useRef<HTMLDivElement>(null);
 
-  const openTicketsCount = tickets.filter(
-    (item) => item.status === 'open' || item.status === 'in_progress'
-  ).length;
+  const openTicketsCount = tickets.filter((item) => isActiveTicketStatus(item.status)).length;
   const pendingRequestsCount = requests.filter((r) => r.status === 'pending_approval').length;
 
   useEffect(() => {
@@ -176,7 +175,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Grouped Navigation */}
-      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+      <nav aria-label={t.a11y.mainNav} className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
         {groups.map((group) => (
           <div key={group.key}>
             <p className="mb-1.5 px-2.5 text-[11px] font-medium text-ink-muted">

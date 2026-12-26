@@ -113,19 +113,23 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
     } else if (target.type === 'departments') {
       const staff = Number(f3);
       const budget = Number(f4);
-      if (!Number.isInteger(staff) || staff < 0) nextErr.f3 = t.validation.invalidCount;
-      if (Number.isNaN(budget) || budget < 0) nextErr.f4 = t.validation.invalidCost;
+      if (f3.trim() === '' || !Number.isInteger(staff) || staff < 0)
+        nextErr.f3 = t.validation.invalidCount;
+      if (f4.trim() === '' || Number.isNaN(budget) || budget < 0)
+        nextErr.f4 = t.validation.invalidCost;
     } else if (target.type === 'locations') {
       if (!f3.trim()) nextErr.f3 = t.validation.requiredField;
       if (!f4.trim()) nextErr.f4 = t.validation.requiredField;
       const staff = Number(f5);
-      if (!Number.isInteger(staff) || staff < 0) nextErr.f5 = t.validation.invalidCount;
+      if (f5.trim() === '' || !Number.isInteger(staff) || staff < 0)
+        nextErr.f5 = t.validation.invalidCount;
     } else if (target.type === 'vendors') {
       if (!f3.trim()) nextErr.f3 = t.validation.requiredField;
       if (!f4.trim()) nextErr.f4 = t.validation.requiredField;
       if (!isValidIsoDate(f6)) nextErr.f6 = t.validation.invalidDate;
       const contracts = Number(f7);
-      if (!Number.isInteger(contracts) || contracts < 0) nextErr.f7 = t.validation.invalidCount;
+      if (f7.trim() === '' || !Number.isInteger(contracts) || contracts < 0)
+        nextErr.f7 = t.validation.invalidCount;
     }
 
     if (Object.keys(nextErr).length > 0) {
@@ -175,6 +179,16 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
     onClose();
   };
 
+  const clearError = (key: string) => {
+    if (errors[key]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const inputClass = (err?: string) =>
     `h-9 w-full rounded-lg border bg-surface-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:outline-none ${
       err ? 'border-[#EF4444] focus:border-[#EF4444]' : 'border-line focus:border-accent'
@@ -185,6 +199,7 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="dir-modal-title"
     >
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
@@ -197,7 +212,9 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
         className="relative z-10 w-full max-w-lg rounded-xl border border-line-strong bg-shell shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold text-ink">{titleByType[target.type]}</h2>
+          <h2 id="dir-modal-title" className="text-base font-semibold text-ink">
+            {titleByType[target.type]}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -213,49 +230,83 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.fullName} *
+                  <label htmlFor="dir-emp-name" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.fullName}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-emp-name"
                     type="text"
                     autoFocus
                     value={f1}
-                    onChange={(e) => setF1(e.target.value)}
+                    aria-invalid={Boolean(errors.f1)}
+                    aria-describedby={errors.f1 ? 'dir-f1-err' : undefined}
+                    onChange={(e) => {
+                      setF1(e.target.value);
+                      clearError('f1');
+                    }}
                     className={inputClass(errors.f1)}
                   />
-                  {errors.f1 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f1}</p>}
+                  {errors.f1 && (
+                    <p id="dir-f1-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f1}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.table.role} *
+                  <label htmlFor="dir-emp-role" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.table.role}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-emp-role"
                     type="text"
                     value={f2}
-                    onChange={(e) => setF2(e.target.value)}
+                    aria-invalid={Boolean(errors.f2)}
+                    aria-describedby={errors.f2 ? 'dir-f2-err' : undefined}
+                    onChange={(e) => {
+                      setF2(e.target.value);
+                      clearError('f2');
+                    }}
                     className={inputClass(errors.f2)}
                   />
-                  {errors.f2 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f2}</p>}
+                  {errors.f2 && (
+                    <p id="dir-f2-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f2}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.common.department} *
+                  <label htmlFor="dir-emp-dept" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.common.department}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-emp-dept"
                     type="text"
                     value={f3}
-                    onChange={(e) => setF3(e.target.value)}
+                    aria-invalid={Boolean(errors.f3)}
+                    aria-describedby={errors.f3 ? 'dir-f3-err' : undefined}
+                    onChange={(e) => {
+                      setF3(e.target.value);
+                      clearError('f3');
+                    }}
                     className={inputClass(errors.f3)}
                   />
-                  {errors.f3 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f3}</p>}
+                  {errors.f3 && (
+                    <p id="dir-f3-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f3}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
+                  <label htmlFor="dir-emp-loc" className="mb-1.5 block font-medium text-ink-secondary">
                     {t.common.location}
                   </label>
                   <select
+                    id="dir-emp-loc"
                     value={f4}
                     onChange={(e) => setF4(e.target.value)}
                     className={inputClass()}
@@ -269,18 +320,29 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
                 </div>
               </div>
               <div>
-                <label className="mb-1.5 block font-medium text-ink-secondary">
-                  {t.directoryModal.email} *
+                <label htmlFor="dir-emp-email" className="mb-1.5 block font-medium text-ink-secondary">
+                  {t.directoryModal.email}{' '}
+                  <span className="text-[#EF4444]" aria-hidden="true">*</span>
                 </label>
                 <input
+                  id="dir-emp-email"
                   type="email"
                   value={f5}
                   dir="ltr"
-                  onChange={(e) => setF5(e.target.value)}
+                  aria-invalid={Boolean(errors.f5)}
+                  aria-describedby={errors.f5 ? 'dir-f5-err' : undefined}
+                  onChange={(e) => {
+                    setF5(e.target.value);
+                    clearError('f5');
+                  }}
                   placeholder="name@company.example"
                   className={inputClass(errors.f5)}
                 />
-                {errors.f5 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f5}</p>}
+                {errors.f5 && (
+                  <p id="dir-f5-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                    {errors.f5}
+                  </p>
+                )}
               </div>
             </>
           )}
@@ -289,58 +351,102 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.departmentName} *
+                  <label htmlFor="dir-dep-name" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.departmentName}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-dep-name"
                     type="text"
                     autoFocus
                     value={f1}
-                    onChange={(e) => setF1(e.target.value)}
+                    aria-invalid={Boolean(errors.f1)}
+                    aria-describedby={errors.f1 ? 'dir-f1-err' : undefined}
+                    onChange={(e) => {
+                      setF1(e.target.value);
+                      clearError('f1');
+                    }}
                     className={inputClass(errors.f1)}
                   />
-                  {errors.f1 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f1}</p>}
+                  {errors.f1 && (
+                    <p id="dir-f1-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f1}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.headName} *
+                  <label htmlFor="dir-dep-head" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.headName}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-dep-head"
                     type="text"
                     value={f2}
-                    onChange={(e) => setF2(e.target.value)}
+                    aria-invalid={Boolean(errors.f2)}
+                    aria-describedby={errors.f2 ? 'dir-f2-err' : undefined}
+                    onChange={(e) => {
+                      setF2(e.target.value);
+                      clearError('f2');
+                    }}
                     className={inputClass(errors.f2)}
                   />
-                  {errors.f2 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f2}</p>}
+                  {errors.f2 && (
+                    <p id="dir-f2-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f2}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.staffCount} *
+                  <label htmlFor="dir-dep-staff" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.staffCount}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-dep-staff"
                     type="number"
                     min="0"
                     value={f3}
-                    onChange={(e) => setF3(e.target.value)}
+                    aria-invalid={Boolean(errors.f3)}
+                    aria-describedby={errors.f3 ? 'dir-f3-err' : undefined}
+                    onChange={(e) => {
+                      setF3(e.target.value);
+                      clearError('f3');
+                    }}
                     className={`${inputClass(errors.f3)} font-mono`}
                   />
-                  {errors.f3 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f3}</p>}
+                  {errors.f3 && (
+                    <p id="dir-f3-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f3}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.annualBudget} *
+                  <label htmlFor="dir-dep-budget" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.annualBudget}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-dep-budget"
                     type="number"
                     min="0"
                     step="10000"
                     value={f4}
-                    onChange={(e) => setF4(e.target.value)}
+                    aria-invalid={Boolean(errors.f4)}
+                    aria-describedby={errors.f4 ? 'dir-f4-err' : undefined}
+                    onChange={(e) => {
+                      setF4(e.target.value);
+                      clearError('f4');
+                    }}
                     className={`${inputClass(errors.f4)} font-mono`}
                   />
-                  {errors.f4 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f4}</p>}
+                  {errors.f4 && (
+                    <p id="dir-f4-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f4}
+                    </p>
+                  )}
                 </div>
               </div>
             </>
@@ -350,68 +456,123 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.locationName} *
+                  <label htmlFor="dir-loc-name" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.locationName}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-loc-name"
                     type="text"
                     autoFocus
                     value={f1}
-                    onChange={(e) => setF1(e.target.value)}
+                    aria-invalid={Boolean(errors.f1)}
+                    aria-describedby={errors.f1 ? 'dir-f1-err' : undefined}
+                    onChange={(e) => {
+                      setF1(e.target.value);
+                      clearError('f1');
+                    }}
                     className={inputClass(errors.f1)}
                   />
-                  {errors.f1 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f1}</p>}
+                  {errors.f1 && (
+                    <p id="dir-f1-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f1}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.governorate} *
+                  <label htmlFor="dir-loc-gov" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.governorate}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-loc-gov"
                     type="text"
                     value={f2}
-                    onChange={(e) => setF2(e.target.value)}
+                    aria-invalid={Boolean(errors.f2)}
+                    aria-describedby={errors.f2 ? 'dir-f2-err' : undefined}
+                    onChange={(e) => {
+                      setF2(e.target.value);
+                      clearError('f2');
+                    }}
                     className={inputClass(errors.f2)}
                   />
-                  {errors.f2 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f2}</p>}
+                  {errors.f2 && (
+                    <p id="dir-f2-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f2}
+                    </p>
+                  )}
                 </div>
               </div>
               <div>
-                <label className="mb-1.5 block font-medium text-ink-secondary">
-                  {t.directoryModal.address} *
+                <label htmlFor="dir-loc-addr" className="mb-1.5 block font-medium text-ink-secondary">
+                  {t.directoryModal.address}{' '}
+                  <span className="text-[#EF4444]" aria-hidden="true">*</span>
                 </label>
                 <input
+                  id="dir-loc-addr"
                   type="text"
                   value={f3}
-                  onChange={(e) => setF3(e.target.value)}
+                  aria-invalid={Boolean(errors.f3)}
+                  aria-describedby={errors.f3 ? 'dir-f3-err' : undefined}
+                  onChange={(e) => {
+                    setF3(e.target.value);
+                    clearError('f3');
+                  }}
                   className={inputClass(errors.f3)}
                 />
-                {errors.f3 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f3}</p>}
+                {errors.f3 && (
+                  <p id="dir-f3-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                    {errors.f3}
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.manager} *
+                  <label htmlFor="dir-loc-mgr" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.manager}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-loc-mgr"
                     type="text"
                     value={f4}
-                    onChange={(e) => setF4(e.target.value)}
+                    aria-invalid={Boolean(errors.f4)}
+                    aria-describedby={errors.f4 ? 'dir-f4-err' : undefined}
+                    onChange={(e) => {
+                      setF4(e.target.value);
+                      clearError('f4');
+                    }}
                     className={inputClass(errors.f4)}
                   />
-                  {errors.f4 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f4}</p>}
+                  {errors.f4 && (
+                    <p id="dir-f4-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f4}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.staffCount} *
+                  <label htmlFor="dir-loc-staff" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.staffCount}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-loc-staff"
                     type="number"
                     min="0"
                     value={f5}
-                    onChange={(e) => setF5(e.target.value)}
+                    aria-invalid={Boolean(errors.f5)}
+                    aria-describedby={errors.f5 ? 'dir-f5-err' : undefined}
+                    onChange={(e) => {
+                      setF5(e.target.value);
+                      clearError('f5');
+                    }}
                     className={`${inputClass(errors.f5)} font-mono`}
                   />
-                  {errors.f5 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f5}</p>}
+                  {errors.f5 && (
+                    <p id="dir-f5-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f5}
+                    </p>
+                  )}
                 </div>
               </div>
             </>
@@ -421,64 +582,109 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.vendorName} *
+                  <label htmlFor="dir-vnd-name" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.vendorName}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-vnd-name"
                     type="text"
                     autoFocus
                     value={f1}
-                    onChange={(e) => setF1(e.target.value)}
+                    aria-invalid={Boolean(errors.f1)}
+                    aria-describedby={errors.f1 ? 'dir-f1-err' : undefined}
+                    onChange={(e) => {
+                      setF1(e.target.value);
+                      clearError('f1');
+                    }}
                     className={inputClass(errors.f1)}
                   />
-                  {errors.f1 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f1}</p>}
+                  {errors.f1 && (
+                    <p id="dir-f1-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f1}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.common.category} *
+                  <label htmlFor="dir-vnd-cat" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.common.category}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-vnd-cat"
                     type="text"
                     value={f2}
-                    onChange={(e) => setF2(e.target.value)}
+                    aria-invalid={Boolean(errors.f2)}
+                    aria-describedby={errors.f2 ? 'dir-f2-err' : undefined}
+                    onChange={(e) => {
+                      setF2(e.target.value);
+                      clearError('f2');
+                    }}
                     className={inputClass(errors.f2)}
                   />
-                  {errors.f2 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f2}</p>}
+                  {errors.f2 && (
+                    <p id="dir-f2-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f2}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.contactName} *
+                  <label htmlFor="dir-vnd-contact" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.contactName}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-vnd-contact"
                     type="text"
                     value={f3}
-                    onChange={(e) => setF3(e.target.value)}
+                    aria-invalid={Boolean(errors.f3)}
+                    aria-describedby={errors.f3 ? 'dir-f3-err' : undefined}
+                    onChange={(e) => {
+                      setF3(e.target.value);
+                      clearError('f3');
+                    }}
                     className={inputClass(errors.f3)}
                   />
-                  {errors.f3 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f3}</p>}
+                  {errors.f3 && (
+                    <p id="dir-f3-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f3}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.phone} *
+                  <label htmlFor="dir-vnd-phone" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.phone}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-vnd-phone"
                     type="text"
                     dir="ltr"
                     value={f4}
-                    onChange={(e) => setF4(e.target.value)}
+                    aria-invalid={Boolean(errors.f4)}
+                    aria-describedby={errors.f4 ? 'dir-f4-err' : undefined}
+                    onChange={(e) => {
+                      setF4(e.target.value);
+                      clearError('f4');
+                    }}
                     className={`${inputClass(errors.f4)} font-mono`}
                   />
-                  {errors.f4 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f4}</p>}
+                  {errors.f4 && (
+                    <p id="dir-f4-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f4}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
+                  <label htmlFor="dir-vnd-sla" className="mb-1.5 block font-medium text-ink-secondary">
                     {t.directoryModal.slaTier}
                   </label>
                   <input
+                    id="dir-vnd-sla"
                     type="text"
                     value={f5}
                     onChange={(e) => setF5(e.target.value)}
@@ -486,29 +692,51 @@ export const DirectoryEntityModal: React.FC<DirectoryEntityModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.contractExpiry} *
+                  <label htmlFor="dir-vnd-exp" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.contractExpiry}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-vnd-exp"
                     type="date"
                     value={f6}
-                    onChange={(e) => setF6(e.target.value)}
+                    aria-invalid={Boolean(errors.f6)}
+                    aria-describedby={errors.f6 ? 'dir-f6-err' : undefined}
+                    onChange={(e) => {
+                      setF6(e.target.value);
+                      clearError('f6');
+                    }}
                     className={`${inputClass(errors.f6)} font-mono`}
                   />
-                  {errors.f6 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f6}</p>}
+                  {errors.f6 && (
+                    <p id="dir-f6-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f6}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-ink-secondary">
-                    {t.directoryModal.activeContracts} *
+                  <label htmlFor="dir-vnd-cnt" className="mb-1.5 block font-medium text-ink-secondary">
+                    {t.directoryModal.activeContracts}{' '}
+                    <span className="text-[#EF4444]" aria-hidden="true">*</span>
                   </label>
                   <input
+                    id="dir-vnd-cnt"
                     type="number"
                     min="0"
                     value={f7}
-                    onChange={(e) => setF7(e.target.value)}
+                    aria-invalid={Boolean(errors.f7)}
+                    aria-describedby={errors.f7 ? 'dir-f7-err' : undefined}
+                    onChange={(e) => {
+                      setF7(e.target.value);
+                      clearError('f7');
+                    }}
                     className={`${inputClass(errors.f7)} font-mono`}
                   />
-                  {errors.f7 && <p className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">{errors.f7}</p>}
+                  {errors.f7 && (
+                    <p id="dir-f7-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                      {errors.f7}
+                    </p>
+                  )}
                 </div>
               </div>
             </>

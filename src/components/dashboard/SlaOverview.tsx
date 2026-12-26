@@ -2,6 +2,12 @@ import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatNumber, formatPercent } from '../../i18n/translations';
 import { PriorityLevel } from '../../types/itsm';
+import {
+  formatHoursDuration,
+  formatMinutesDuration,
+  formatSlaTarget,
+  isActiveTicketStatus,
+} from '../../utils/domainUtils';
 import { Card, CardHeader } from '../ui/Card';
 
 const TIER_META: Array<{ priority: PriorityLevel; target: string; barColor: string }> = [
@@ -28,8 +34,7 @@ export const SlaOverview: React.FC = () => {
       (item) =>
         item.slaRemainingMinutes >= 0 &&
         item.slaRemainingMinutes <= 120 &&
-        item.status !== 'resolved' &&
-        item.status !== 'closed'
+        isActiveTicketStatus(item.status)
     ).length;
 
     const compliance =
@@ -78,18 +83,14 @@ export const SlaOverview: React.FC = () => {
       value:
         stats.total === 0
           ? '—'
-          : language === 'ar'
-            ? `${formatNumber(stats.avgFirstResponse, language)} د`
-            : `${formatNumber(stats.avgFirstResponse, language)}m`,
+          : formatMinutesDuration(stats.avgFirstResponse, language),
     },
     {
       label: t.dashboard.avgResolution,
       value:
         stats.total === 0
           ? '—'
-          : language === 'ar'
-            ? `${stats.avgResolution.toFixed(1)} س`
-            : `${stats.avgResolution.toFixed(1)}h`,
+          : formatHoursDuration(stats.avgResolution, language, 1),
     },
     {
       label: t.dashboard.breachedTickets,
@@ -149,7 +150,7 @@ export const SlaOverview: React.FC = () => {
                     <span className="font-medium text-ink">{t.priorities[tier.priority]}</span>
                     <span className="text-ink-muted" aria-hidden="true">·</span>
                     <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-                      {t.dashboard.target} {tier.target} ({formatNumber(tier.volume, language)})
+                      {t.dashboard.target} {formatSlaTarget(tier.target, language)} ({formatNumber(tier.volume, language)})
                     </span>
                   </div>
                   <span className="font-mono text-xs font-semibold text-ink tabular-nums">

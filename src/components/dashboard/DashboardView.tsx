@@ -63,7 +63,7 @@ export const DashboardView: React.FC = () => {
           {/* Timeframe Segmented Control */}
           <div
             role="group"
-            aria-label="Timeframe filter"
+            aria-label={t.a11y.timeframeFilter}
             className="inline-flex h-9 items-center rounded-lg border border-line bg-surface p-0.5"
           >
             {timeframeOptions.map((tf) => {

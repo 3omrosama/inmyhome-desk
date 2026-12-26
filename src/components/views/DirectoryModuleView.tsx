@@ -11,6 +11,7 @@ import {
   DirectoryEditTarget,
   DirectoryEntityModal,
 } from '../modals/DirectoryEntityModal';
+import { isActiveTicketStatus, matchesBilingual } from '../../utils/domainUtils';
 
 interface DirectoryModuleViewProps {
   section: 'maintenance' | 'employees' | 'departments' | 'locations' | 'vendors';
@@ -232,10 +233,9 @@ export const DirectoryModuleView: React.FC<DirectoryModuleViewProps> = ({ sectio
                 </thead>
                 <tbody className="divide-y divide-line">
                   {filteredEmployees.map((emp) => {
-                    const liveAssigned = assets.filter(
-                      (a) => a.assignedTo.en === emp.name.en || a.assignedTo.ar === emp.name.ar
+                    const liveAssigned = assets.filter((a) =>
+                      matchesBilingual(a.assignedTo, emp.name)
                     ).length;
-                    const displayAssigned = Math.max(liveAssigned, emp.assignedAssets);
                     return (
                       <tr key={emp.id} className="transition-colors hover:bg-surface-hover">
                         <td className="px-5 py-3.5 font-mono text-ink-muted tabular-nums whitespace-nowrap">
@@ -262,7 +262,7 @@ export const DirectoryModuleView: React.FC<DirectoryModuleViewProps> = ({ sectio
                           {emp.location[language]}
                         </td>
                         <td className="px-4 py-3.5 text-end font-mono font-semibold text-ink tabular-nums">
-                          {formatNumber(displayAssigned, language)}
+                          {formatNumber(liveAssigned, language)}
                         </td>
                         <td className="px-5 py-3.5 text-end">
                           <div className="inline-flex items-center gap-1">
@@ -305,44 +305,55 @@ export const DirectoryModuleView: React.FC<DirectoryModuleViewProps> = ({ sectio
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {filteredDepartments.map((dep) => (
-                    <tr key={dep.id} className="transition-colors hover:bg-surface-hover">
-                      <td className="px-5 py-3.5 font-medium text-ink">{dep.name[language]}</td>
-                      <td className="px-4 py-3.5 text-ink-secondary">{dep.head[language]}</td>
-                      <td className="px-4 py-3.5 text-end font-mono text-ink-secondary tabular-nums">
-                        {formatNumber(dep.employeesCount, language)}
-                      </td>
-                      <td className="px-4 py-3.5 text-end font-mono text-ink tabular-nums">
-                        {formatNumber(dep.activeTickets, language)}
-                      </td>
-                      <td className="px-4 py-3.5 text-end font-mono text-ink tabular-nums">
-                        {formatNumber(dep.allocatedAssets, language)}
-                      </td>
-                      <td className="px-4 py-3.5 text-end font-mono font-medium text-ink tabular-nums whitespace-nowrap">
-                        {formatCurrencyEgp(dep.annualBudgetEgp, language)}
-                      </td>
-                      <td className="px-5 py-3.5 text-end">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setEditTarget({ type: 'departments', record: dep })}
-                            aria-label={`${t.common.edit} ${dep.name[language]}`}
-                            className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteDepartment(dep.id)}
-                            aria-label={`${t.common.delete} ${dep.name[language]}`}
-                            className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-elevated hover:text-[#EF4444]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredDepartments.map((dep) => {
+                    const liveActiveTickets = tickets.filter(
+                      (tk) =>
+                        isActiveTicketStatus(tk.status) &&
+                        matchesBilingual(tk.department, dep.name)
+                    ).length;
+                    const liveAllocatedAssets = assets.filter((a) =>
+                      matchesBilingual(a.department, dep.name)
+                    ).length;
+
+                    return (
+                      <tr key={dep.id} className="transition-colors hover:bg-surface-hover">
+                        <td className="px-5 py-3.5 font-medium text-ink">{dep.name[language]}</td>
+                        <td className="px-4 py-3.5 text-ink-secondary">{dep.head[language]}</td>
+                        <td className="px-4 py-3.5 text-end font-mono text-ink-secondary tabular-nums">
+                          {formatNumber(dep.employeesCount, language)}
+                        </td>
+                        <td className="px-4 py-3.5 text-end font-mono text-ink tabular-nums">
+                          {formatNumber(liveActiveTickets, language)}
+                        </td>
+                        <td className="px-4 py-3.5 text-end font-mono text-ink tabular-nums">
+                          {formatNumber(liveAllocatedAssets, language)}
+                        </td>
+                        <td className="px-4 py-3.5 text-end font-mono font-medium text-ink tabular-nums whitespace-nowrap">
+                          {formatCurrencyEgp(dep.annualBudgetEgp, language)}
+                        </td>
+                        <td className="px-5 py-3.5 text-end">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditTarget({ type: 'departments', record: dep })}
+                              aria-label={`${t.common.edit} ${dep.name[language]}`}
+                              className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteDepartment(dep.id)}
+                              aria-label={`${t.common.delete} ${dep.name[language]}`}
+                              className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-elevated hover:text-[#EF4444]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -364,11 +375,7 @@ export const DirectoryModuleView: React.FC<DirectoryModuleViewProps> = ({ sectio
                   {filteredLocations.map((loc) => {
                     const liveAssets = assets.filter((a) => a.locationId === loc.id).length;
                     const liveOpenTickets = tickets.filter(
-                      (tk) =>
-                        tk.locationId === loc.id &&
-                        (tk.status === 'open' ||
-                          tk.status === 'in_progress' ||
-                          tk.status === 'pending')
+                      (tk) => tk.locationId === loc.id && isActiveTicketStatus(tk.status)
                     ).length;
 
                     return (

@@ -4,6 +4,7 @@ import { formatCurrencyEgp } from '../../i18n/translations';
 import { AssetStatus } from '../../types/itsm';
 import { Drawer } from '../ui/Drawer';
 import { StatusText } from '../ui/StatusText';
+import { matchesBilingual } from '../../utils/domainUtils';
 
 export const AssetDetailDrawer: React.FC = () => {
   const {
@@ -21,9 +22,7 @@ export const AssetDetailDrawer: React.FC = () => {
   const statuses: AssetStatus[] = ['in_use', 'available', 'maintenance', 'retired'];
 
   const matchedEmp = asset
-    ? employees.find(
-        (e) => e.name.en === asset.assignedTo.en || e.name.ar === asset.assignedTo.ar
-      )
+    ? employees.find((e) => matchesBilingual(e.name, asset.assignedTo))
     : undefined;
 
   return (
@@ -105,7 +104,7 @@ export const AssetDetailDrawer: React.FC = () => {
                 }
                 className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none"
               >
-                <option value="pool">{t.common.unassigned} / IT Pool</option>
+                <option value="pool">{t.common.centralItPool}</option>
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
                     {emp.name[language]} · {emp.department[language]}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatNumber, formatPercent } from '../../i18n/translations';
+import { isActiveTicketStatus } from '../../utils/domainUtils';
 import { Avatar } from '../ui/Avatar';
 import { Card } from '../ui/Card';
 
@@ -24,10 +25,7 @@ export const WelcomeCard: React.FC = () => {
       (locationFilter === 'all' || item.locationId === locationFilter)
   );
 
-  const openCount = filteredTickets.filter(
-    (item) =>
-      item.status === 'open' || item.status === 'in_progress' || item.status === 'pending'
-  ).length;
+  const openCount = filteredTickets.filter((item) => isActiveTicketStatus(item.status)).length;
 
   const pendingApprovals = requests.filter(
     (r) =>

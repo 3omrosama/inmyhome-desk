@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Info } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatNumber, formatPercent } from '../../i18n/translations';
 import { Card, CardHeader } from '../ui/Card';
@@ -155,6 +156,20 @@ export const ReportsView: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      <Card className="p-4">
+        <div className="flex items-start gap-3">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.8} />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink">
+              {t.modules.reportsHistoricalNoteTitle}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+              {t.modules.reportsHistoricalNoteBody}
+            </p>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 };

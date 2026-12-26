@@ -446,7 +446,7 @@ export const QuickActionModal: React.FC = () => {
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="NileNet Solutions"
+                  placeholder={t.quickModal.vendorPlaceholder}
                   className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
                 />
               </div>

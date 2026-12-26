@@ -4,6 +4,11 @@ import { PriorityLevel, TicketStatus } from '../../types/itsm';
 import { Drawer } from '../ui/Drawer';
 import { Avatar } from '../ui/Avatar';
 import { PriorityText, StatusText } from '../ui/StatusText';
+import {
+  formatMinutesDuration,
+  formatSlaTarget,
+  matchesBilingual,
+} from '../../utils/domainUtils';
 
 export const TicketDetailDrawer: React.FC = () => {
   const {
@@ -24,10 +29,7 @@ export const TicketDetailDrawer: React.FC = () => {
   const priorities: PriorityLevel[] = ['critical', 'high', 'medium', 'low'];
 
   const currentAssigneeEmp = ticket
-    ? employees.find(
-        (e) =>
-          e.name.en === ticket.assignee.en || e.name.ar === ticket.assignee.ar
-      )
+    ? employees.find((e) => matchesBilingual(e.name, ticket.assignee))
     : undefined;
 
   return (
@@ -89,8 +91,8 @@ export const TicketDetailDrawer: React.FC = () => {
                 }`}
               >
                 {ticket.slaRemainingMinutes < 0
-                  ? `${t.dashboard.breachedBy} ${Math.abs(ticket.slaRemainingMinutes)}m`
-                  : `${ticket.slaRemainingMinutes}m / ${ticket.slaTargetLabel}`}
+                  ? `${t.dashboard.breachedBy} ${formatMinutesDuration(ticket.slaRemainingMinutes, language)}`
+                  : `${formatMinutesDuration(ticket.slaRemainingMinutes, language)} / ${formatSlaTarget(ticket.slaTargetLabel, language)}`}
               </p>
             </div>
             <div>

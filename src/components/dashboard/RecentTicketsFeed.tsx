@@ -5,6 +5,7 @@ import { Card, CardHeader } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { PriorityText, StatusText } from '../ui/StatusText';
 import { EmptyState } from '../ui/EmptyState';
+import { formatMinutesDuration } from '../../utils/domainUtils';
 
 type FeedTab = 'all' | 'open' | 'in_progress' | 'resolved';
 
@@ -124,7 +125,7 @@ export const RecentTicketsFeed: React.FC = () => {
                       <>
                         <span className="text-ink-muted" aria-hidden="true">·</span>
                         <span className="font-mono text-[11px] font-medium text-[#B91C1C] dark:text-[#F87171] tabular-nums">
-                          {t.dashboard.breachedBy} {Math.abs(ticket.slaRemainingMinutes)}m
+                          {t.dashboard.breachedBy} {formatMinutesDuration(ticket.slaRemainingMinutes, language)}
                         </span>
                       </>
                     )}
