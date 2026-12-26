@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { useApp } from '../../context/AppContext';
-import { formatNumber } from '../../i18n/translations';
+import { formatNumber, formatPercent } from '../../i18n/translations';
 import { Card, CardHeader } from '../ui/Card';
 
 const SERIES_META = [
@@ -58,19 +58,22 @@ export const TicketsAnalytics: React.FC = () => {
           <span className="font-mono text-xs text-ink-muted tabular-nums">
             {t.dashboard.resolutionRate}:{' '}
             <span className="font-semibold text-[#047857] dark:text-[#34D399]">
-              {resolvedPct}%
+              {formatPercent(resolvedPct, language, 0)}
             </span>
           </span>
         }
       />
 
       <div className="flex flex-1 flex-col items-center gap-5 px-5 pb-5 sm:flex-row">
-        {/* Doughnut Chart */}
         <div className="relative h-[196px] w-[196px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={activeData.length > 0 ? activeData : [{ name: '—', value: 1, color: '#334155' }]}
+                data={
+                  activeData.length > 0
+                    ? activeData
+                    : [{ name: '—', value: 1, color: '#334155' }]
+                }
                 dataKey="value"
                 nameKey="name"
                 cx="50%"
@@ -81,11 +84,12 @@ export const TicketsAnalytics: React.FC = () => {
                 stroke="none"
                 isAnimationActive={false}
               >
-                {(activeData.length > 0 ? activeData : [{ name: '—', value: 1, color: '#334155' }]).map(
-                  (entry, index) => (
-                    <Cell key={`${entry.name}-${index}`} fill={entry.color} />
-                  )
-                )}
+                {(activeData.length > 0
+                  ? activeData
+                  : [{ name: '—', value: 1, color: '#334155' }]
+                ).map((entry, index) => (
+                  <Cell key={`${entry.name}-${index}`} fill={entry.color} />
+                ))}
               </Pie>
               {activeData.length > 0 && (
                 <Tooltip
@@ -117,7 +121,6 @@ export const TicketsAnalytics: React.FC = () => {
           </div>
         </div>
 
-        {/* Clean breakdown list */}
         <div className="w-full flex-1 divide-y divide-line">
           {data.map((row) => {
             const share = total > 0 ? Math.round((row.value / total) * 100) : 0;
@@ -138,7 +141,9 @@ export const TicketsAnalytics: React.FC = () => {
                   <span className="font-semibold text-ink">
                     {formatNumber(row.value, language)}
                   </span>
-                  <span className="w-9 text-end text-ink-muted">{share}%</span>
+                  <span className="w-10 text-end text-ink-muted">
+                    {formatPercent(share, language, 0)}
+                  </span>
                 </div>
               </div>
             );

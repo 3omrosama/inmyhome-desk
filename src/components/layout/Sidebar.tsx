@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand';
-import { WORKSPACES } from '../../data/sampleData';
 import { useApp } from '../../context/AppContext';
 import { NavSection } from '../../types/itsm';
 
@@ -46,6 +45,8 @@ export const Sidebar: React.FC = () => {
     t,
     activeSection,
     setActiveSection,
+    workspaces,
+    activeWorkspace,
     workspaceId,
     setWorkspaceId,
     mobileSidebarOpen,
@@ -57,7 +58,6 @@ export const Sidebar: React.FC = () => {
   const [wsOpen, setWsOpen] = useState(false);
   const wsRef = useRef<HTMLDivElement>(null);
 
-  const activeWorkspace = WORKSPACES.find((w) => w.id === workspaceId) ?? WORKSPACES[0];
   const openTicketsCount = tickets.filter(
     (item) => item.status === 'open' || item.status === 'in_progress'
   ).length;
@@ -69,9 +69,19 @@ export const Sidebar: React.FC = () => {
         setWsOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setWsOpen(false);
+        setMobileSidebarOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [setMobileSidebarOpen]);
 
   const handleSelectNav = (id: NavSection) => {
     setActiveSection(id);
@@ -120,6 +130,7 @@ export const Sidebar: React.FC = () => {
           onClick={() => setWsOpen((v) => !v)}
           className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface-elevated px-3 py-2 text-start transition-colors hover:border-line-strong hover:bg-surface-hover"
           aria-expanded={wsOpen}
+          aria-haspopup="listbox"
         >
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-ink">
@@ -133,13 +144,19 @@ export const Sidebar: React.FC = () => {
         </button>
 
         {wsOpen && (
-          <div className="absolute inset-x-3 top-full z-40 mt-1.5 rounded-lg border border-line-strong bg-surface-elevated py-1 shadow-xl">
-            {WORKSPACES.map((ws) => {
+          <div
+            role="listbox"
+            aria-label={t.common.switchWorkspace}
+            className="absolute inset-x-3 top-full z-40 mt-1.5 rounded-lg border border-line-strong bg-surface-elevated py-1 shadow-xl"
+          >
+            {workspaces.map((ws) => {
               const selected = ws.id === workspaceId;
               return (
                 <button
                   key={ws.id}
                   type="button"
+                  role="option"
+                  aria-selected={selected}
                   onClick={() => {
                     setWorkspaceId(ws.id);
                     setWsOpen(false);

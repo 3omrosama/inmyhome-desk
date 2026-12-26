@@ -104,6 +104,7 @@ export const SettingsView: React.FC = () => {
                   type="button"
                   role="switch"
                   aria-checked={enabled}
+                  aria-label={item.label}
                   onClick={() => toggleAlertPref(item.key)}
                   className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
                     enabled ? 'bg-accent' : 'bg-line-strong'

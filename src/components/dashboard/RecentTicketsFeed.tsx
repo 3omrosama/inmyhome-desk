@@ -13,7 +13,9 @@ export const RecentTicketsFeed: React.FC = () => {
     language,
     t,
     tickets,
+    timeframe,
     locationFilter,
+    setLocationFilter,
     globalSearch,
     setSelectedTicketId,
     setActiveSection,
@@ -21,11 +23,13 @@ export const RecentTicketsFeed: React.FC = () => {
   } = useApp();
 
   const [tab, setTab] = useState<FeedTab>('all');
+  const maxDays = timeframe === '7d' ? 7 : timeframe === '30d' ? 30 : 90;
 
   const rows = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
     return tickets
       .filter((item) => {
+        if (item.daysAgo > maxDays) return false;
         if (locationFilter !== 'all' && item.locationId !== locationFilter) return false;
         if (tab === 'open' && item.status !== 'open') return false;
         if (tab === 'in_progress' && item.status !== 'in_progress' && item.status !== 'pending')
@@ -33,13 +37,13 @@ export const RecentTicketsFeed: React.FC = () => {
         if (tab === 'resolved' && item.status !== 'resolved' && item.status !== 'closed')
           return false;
         if (q) {
-          const hay = `${item.id} ${item.title.en} ${item.title.ar} ${item.requester.en} ${item.requester.ar} ${item.department.en} ${item.department.ar}`.toLowerCase();
+          const hay = `${item.id} ${item.title.en} ${item.title.ar} ${item.requester.en} ${item.requester.ar} ${item.department.en} ${item.department.ar} ${item.location.en} ${item.location.ar}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       })
       .slice(0, 6);
-  }, [tickets, locationFilter, tab, globalSearch]);
+  }, [tickets, maxDays, locationFilter, tab, globalSearch]);
 
   const tabs: Array<{ key: FeedTab; label: string }> = [
     { key: 'all', label: t.dashboard.allFilter },
@@ -65,7 +69,6 @@ export const RecentTicketsFeed: React.FC = () => {
         }
       />
 
-      {/* Interactive segmented filter bar */}
       <div className="flex items-center gap-1 overflow-x-auto border-b border-line px-5 pb-3">
         {tabs.map((item) => {
           const active = tab === item.key;
@@ -94,6 +97,7 @@ export const RecentTicketsFeed: React.FC = () => {
           onAction={() => {
             setTab('all');
             setGlobalSearch('');
+            setLocationFilter('all');
           }}
         />
       ) : (

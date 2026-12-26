@@ -10,14 +10,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { MONTHLY_TRENDS_DATA } from '../../data/sampleData';
 import { useApp } from '../../context/AppContext';
+import { formatNumber, formatPercent } from '../../i18n/translations';
 import { Card, CardHeader } from '../ui/Card';
 
 export const ReportsView: React.FC = () => {
-  const { language, t, isRtl } = useApp();
+  const { language, t, isRtl, monthlyTrends } = useApp();
 
-  const data = MONTHLY_TRENDS_DATA.map((row) => ({
+  const data = monthlyTrends.map((row) => ({
     month: row.month[language],
     created: row.created,
     resolved: row.resolved,
@@ -38,6 +38,18 @@ export const ReportsView: React.FC = () => {
           <CardHeader
             title={t.modules.ticketTrendTitle}
             subtitle={t.modules.ticketTrendSubtitle}
+            action={
+              <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-[#3B82F6]" aria-hidden="true" />
+                  {t.modules.volumeCreated}
+                </span>
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-[#10B981]" aria-hidden="true" />
+                  {t.modules.volumeResolved}
+                </span>
+              </div>
+            }
           />
           <div className="h-[280px] w-full px-3 pb-5" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
@@ -52,9 +64,14 @@ export const ReportsView: React.FC = () => {
                 <YAxis
                   axisLine={false}
                   tickLine={false}
+                  tickFormatter={(v: number) => formatNumber(v, language)}
                   tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
                 />
                 <Tooltip
+                  formatter={(v: unknown, name: unknown) => [
+                    formatNumber(Number(v), language),
+                    String(name),
+                  ]}
                   contentStyle={{
                     backgroundColor: 'var(--chart-tooltip-bg)',
                     borderColor: 'var(--chart-tooltip-border)',
@@ -109,10 +126,14 @@ export const ReportsView: React.FC = () => {
                   domain={[88, 100]}
                   axisLine={false}
                   tickLine={false}
+                  tickFormatter={(v: number) => formatPercent(v, language, 0)}
                   tick={{ fill: 'var(--chart-axis)', fontSize: 11 }}
                 />
                 <Tooltip
-                  formatter={(v: unknown) => [`${v}%`, t.modules.compliancePct]}
+                  formatter={(v: unknown) => [
+                    formatPercent(Number(v), language, 1),
+                    t.modules.compliancePct,
+                  ]}
                   contentStyle={{
                     backgroundColor: 'var(--chart-tooltip-bg)',
                     borderColor: 'var(--chart-tooltip-border)',

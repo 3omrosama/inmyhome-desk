@@ -10,16 +10,25 @@ export const TicketDetailDrawer: React.FC = () => {
     language,
     t,
     tickets,
+    employees,
     selectedTicketId,
     setSelectedTicketId,
     updateTicketStatus,
     updateTicketPriority,
+    updateTicketAssignee,
   } = useApp();
 
   const ticket = tickets.find((item) => item.id === selectedTicketId) ?? null;
 
   const statuses: TicketStatus[] = ['open', 'in_progress', 'pending', 'resolved', 'closed'];
   const priorities: PriorityLevel[] = ['critical', 'high', 'medium', 'low'];
+
+  const currentAssigneeEmp = ticket
+    ? employees.find(
+        (e) =>
+          e.name.en === ticket.assignee.en || e.name.ar === ticket.assignee.ar
+      )
+    : undefined;
 
   return (
     <Drawer
@@ -132,6 +141,34 @@ export const TicketDetailDrawer: React.FC = () => {
                 ))}
               </select>
             </div>
+
+            {employees.length > 0 && (
+              <div>
+                <label
+                  htmlFor="drawer-assignee"
+                  className="mb-1.5 block text-xs font-medium text-ink-muted"
+                >
+                  {t.dashboard.updateAssignee}
+                </label>
+                <select
+                  id="drawer-assignee"
+                  value={currentAssigneeEmp?.id ?? ''}
+                  onChange={(e) => {
+                    if (e.target.value) updateTicketAssignee(ticket.id, e.target.value);
+                  }}
+                  className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none"
+                >
+                  {!currentAssigneeEmp && (
+                    <option value="">{ticket.assignee[language]}</option>
+                  )}
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name[language]} ({emp.role[language]})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         </div>
       )}

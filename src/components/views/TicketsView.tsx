@@ -1,11 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { TicketStatus } from '../../types/itsm';
+import { PriorityLevel, TicketStatus } from '../../types/itsm';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
 import { PriorityText, StatusText } from '../ui/StatusText';
 import { EmptyState } from '../ui/EmptyState';
+
+type TicketSort = 'newest' | 'priority' | 'sla';
+
+const PRIORITY_RANK: Record<PriorityLevel, number> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+};
 
 export const TicketsView: React.FC = () => {
   const {
@@ -19,22 +28,26 @@ export const TicketsView: React.FC = () => {
   } = useApp();
 
   const [statusFilter, setStatusFilter] = useState<'all' | TicketStatus>('all');
-  const [localSearch, setLocalSearch] = useState('');
+  const [sortBy, setSortBy] = useState<TicketSort>('newest');
 
-  const query = (localSearch || globalSearch).trim().toLowerCase();
+  const query = globalSearch.trim().toLowerCase();
 
-  const filtered = useMemo(
-    () =>
-      tickets.filter((item) => {
-        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-        if (query) {
-          const hay = `${item.id} ${item.title.en} ${item.title.ar} ${item.requester.en} ${item.requester.ar} ${item.location.en} ${item.location.ar}`.toLowerCase();
-          if (!hay.includes(query)) return false;
-        }
-        return true;
-      }),
-    [tickets, statusFilter, query]
-  );
+  const filtered = useMemo(() => {
+    const list = tickets.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (query) {
+        const hay = `${item.id} ${item.title.en} ${item.title.ar} ${item.requester.en} ${item.requester.ar} ${item.location.en} ${item.location.ar} ${item.department.en} ${item.department.ar} ${item.assignee.en} ${item.assignee.ar}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'priority') return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      if (sortBy === 'sla') return a.slaRemainingMinutes - b.slaRemainingMinutes;
+      return a.daysAgo - b.daysAgo;
+    });
+  }, [tickets, statusFilter, query, sortBy]);
 
   const filters: Array<'all' | TicketStatus> = [
     'all',
@@ -84,15 +97,39 @@ export const TicketsView: React.FC = () => {
             })}
           </div>
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="search"
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder={t.common.searchPlaceholder}
-              className="h-8 w-full rounded-lg border border-line bg-surface-elevated ps-8 pe-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none sm:w-64"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as TicketSort)}
+              aria-label={t.common.sortBy}
+              className="h-8 rounded-lg border border-line bg-surface-elevated px-2.5 text-xs text-ink focus:border-accent focus:outline-none"
+            >
+              <option value="newest">{t.modules.sortNewest}</option>
+              <option value="priority">{t.modules.sortPriority}</option>
+              <option value="sla">{t.modules.sortSla}</option>
+            </select>
+
+            <div className="relative flex-1 sm:flex-none">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+              <input
+                type="search"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder={t.common.searchPlaceholder}
+                aria-label={t.common.searchPlaceholder}
+                className="h-8 w-full rounded-lg border border-line bg-surface-elevated ps-8 pe-7 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none sm:w-56"
+              />
+              {globalSearch && (
+                <button
+                  type="button"
+                  onClick={() => setGlobalSearch('')}
+                  aria-label={t.common.searchClear}
+                  className="absolute end-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -103,7 +140,6 @@ export const TicketsView: React.FC = () => {
             actionLabel={t.common.resetFilters}
             onAction={() => {
               setStatusFilter('all');
-              setLocalSearch('');
               setGlobalSearch('');
             }}
           />
@@ -125,8 +161,15 @@ export const TicketsView: React.FC = () => {
                 {filtered.map((item) => (
                   <tr
                     key={item.id}
+                    tabIndex={0}
                     onClick={() => setSelectedTicketId(item.id)}
-                    className="cursor-pointer transition-colors hover:bg-surface-hover"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedTicketId(item.id);
+                      }
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
                   >
                     <td className="px-5 py-3.5 font-mono text-ink-muted tabular-nums whitespace-nowrap">
                       {item.id}

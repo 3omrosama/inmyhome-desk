@@ -1,6 +1,5 @@
 import React from 'react';
-import { MapPin } from 'lucide-react';
-import { LOCATIONS_DATA } from '../../data/sampleData';
+import { MapPin, RotateCcw } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { TimeframeFilter } from '../../types/itsm';
 import { WelcomeCard } from './WelcomeCard';
@@ -15,9 +14,21 @@ import { AssetsSummary } from './AssetsSummary';
 import { NotificationsPanel } from './NotificationsPanel';
 
 export const DashboardView: React.FC = () => {
-  const { language, t, timeframe, setTimeframe, locationFilter, setLocationFilter } = useApp();
+  const {
+    language,
+    t,
+    locations,
+    timeframe,
+    setTimeframe,
+    locationFilter,
+    setLocationFilter,
+    globalSearch,
+    setGlobalSearch,
+  } = useApp();
 
   const timeframeOptions: TimeframeFilter[] = ['7d', '30d', '90d'];
+  const hasActiveFilters =
+    locationFilter !== 'all' || timeframe !== '30d' || globalSearch.trim().length > 0;
 
   return (
     <div className="space-y-5">
@@ -28,7 +39,7 @@ export const DashboardView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Location Filter */}
+          {/* Location Filter (workspace-scoped) */}
           <div className="relative flex items-center">
             <MapPin
               className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-ink-muted"
@@ -41,7 +52,7 @@ export const DashboardView: React.FC = () => {
               className="h-9 rounded-lg border border-line bg-surface ps-8 pe-7 text-xs font-medium text-ink transition-colors hover:border-line-strong focus:border-accent focus:outline-none"
             >
               <option value="all">{t.common.allLocations}</option>
-              {LOCATIONS_DATA.map((loc) => (
+              {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
                   {loc.name[language]}
                 </option>
@@ -73,6 +84,21 @@ export const DashboardView: React.FC = () => {
               );
             })}
           </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocationFilter('all');
+                setTimeframe('30d');
+                setGlobalSearch('');
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-hover hover:text-ink whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{t.common.resetFilters}</span>
+            </button>
+          )}
         </div>
       </div>
 

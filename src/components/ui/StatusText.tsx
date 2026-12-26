@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   AssetStatus,
+  MaintenanceStatus,
   PriorityLevel,
   RequestStatus,
   StockStatus,
@@ -8,15 +9,14 @@ import {
 } from '../../types/itsm';
 import { useApp } from '../../context/AppContext';
 
-type AnyStatus =
+export type DisplayStatus =
   | TicketStatus
   | AssetStatus
   | StockStatus
   | RequestStatus
-  | 'scheduled'
-  | 'completed';
+  | MaintenanceStatus;
 
-const STATUS_COLOR: Record<AnyStatus, string> = {
+const STATUS_COLOR: Record<DisplayStatus, string> = {
   open: 'text-[#1D4ED8] dark:text-[#60A5FA]',
   in_progress: 'text-[#B45309] dark:text-[#FBBF24]',
   pending: 'text-[#B45309] dark:text-[#FCD34D]',
@@ -31,6 +31,7 @@ const STATUS_COLOR: Record<AnyStatus, string> = {
   out_of_stock: 'text-[#B91C1C] dark:text-[#F87171]',
   pending_approval: 'text-[#B45309] dark:text-[#FBBF24]',
   approved: 'text-[#047857] dark:text-[#34D399]',
+  declined: 'text-[#B91C1C] dark:text-[#F87171]',
   ordered: 'text-[#1D4ED8] dark:text-[#60A5FA]',
   fulfilled: 'text-[#047857] dark:text-[#34D399]',
   scheduled: 'text-[#1D4ED8] dark:text-[#60A5FA]',
@@ -44,14 +45,16 @@ const PRIORITY_COLOR: Record<PriorityLevel, string> = {
   low: 'text-ink-secondary',
 };
 
-export const StatusText: React.FC<{ status: AnyStatus; className?: string }> = ({
+export const StatusText: React.FC<{ status: DisplayStatus; className?: string }> = ({
   status,
   className = '',
 }) => {
   const { t } = useApp();
-  const label = t.statuses[status as keyof typeof t.statuses] ?? status;
+  const label = t.statuses[status];
   return (
-    <span className={`inline-block whitespace-nowrap text-xs font-medium ${STATUS_COLOR[status]} ${className}`}>
+    <span
+      className={`inline-block whitespace-nowrap text-xs font-medium ${STATUS_COLOR[status]} ${className}`}
+    >
       {label}
     </span>
   );
@@ -63,7 +66,9 @@ export const PriorityText: React.FC<{ priority: PriorityLevel; className?: strin
 }) => {
   const { t } = useApp();
   return (
-    <span className={`inline-block whitespace-nowrap text-xs font-medium ${PRIORITY_COLOR[priority]} ${className}`}>
+    <span
+      className={`inline-block whitespace-nowrap text-xs font-medium ${PRIORITY_COLOR[priority]} ${className}`}
+    >
       {t.priorities[priority]}
     </span>
   );

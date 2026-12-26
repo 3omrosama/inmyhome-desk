@@ -1,13 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { LOCATIONS_DATA } from '../../data/sampleData';
 import { useApp } from '../../context/AppContext';
-import { AssetRecord, PriorityLevel } from '../../types/itsm';
+import { AssetCategoryKey, PriorityLevel } from '../../types/itsm';
+import { addDaysIso, getTodayIso, isValidIsoDate } from '../../utils/domainUtils';
+
+interface FormErrors {
+  title?: string;
+  qty?: string;
+  cost?: string;
+  date?: string;
+}
 
 export const QuickActionModal: React.FC = () => {
   const {
     language,
     t,
+    locations,
     quickActionModal,
     setQuickActionModal,
     addTicket,
@@ -20,11 +28,12 @@ export const QuickActionModal: React.FC = () => {
   const [secondary, setSecondary] = useState('');
   const [notes, setNotes] = useState('');
   const [priority, setPriority] = useState<PriorityLevel>('medium');
-  const [locationId, setLocationId] = useState(LOCATIONS_DATA[0].id);
-  const [assetCat, setAssetCat] = useState<AssetRecord['categoryKey']>('laptops');
+  const [locationId, setLocationId] = useState('');
+  const [assetCat, setAssetCat] = useState<AssetCategoryKey>('laptops');
   const [qty, setQty] = useState('1');
   const [cost, setCost] = useState('45000');
-  const [date, setDate] = useState('2026-12-30');
+  const [date, setDate] = useState(() => addDaysIso(2));
+  const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
     if (!quickActionModal) return;
@@ -32,14 +41,19 @@ export const QuickActionModal: React.FC = () => {
     setSecondary('');
     setNotes('');
     setPriority('medium');
+    setLocationId(locations[0]?.id ?? '');
+    setAssetCat('laptops');
     setQty('1');
     setCost('45000');
+    setDate(addDaysIso(2));
+    setErrors({});
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setQuickActionModal(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [quickActionModal, setQuickActionModal]);
+  }, [quickActionModal, locations, setQuickActionModal]);
 
   if (!quickActionModal) return null;
 
@@ -50,16 +64,60 @@ export const QuickActionModal: React.FC = () => {
     maintenance: t.quickModal.maintenanceTitle,
   };
 
+  const validate = (): FormErrors => {
+    const next: FormErrors = {};
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      next.title = t.validation.requiredField;
+    } else if (cleanTitle.length < 3) {
+      next.title = t.validation.minChars;
+    }
+
+    if (quickActionModal === 'request') {
+      const parsedQty = Number(qty);
+      if (!Number.isInteger(parsedQty) || parsedQty < 1) {
+        next.qty = t.validation.invalidQuantity;
+      }
+      const parsedCost = Number(cost);
+      if (cost.trim() === '' || Number.isNaN(parsedCost) || parsedCost < 0) {
+        next.cost = t.validation.invalidCost;
+      }
+    }
+
+    if (quickActionModal === 'asset') {
+      const parsedCost = Number(cost);
+      if (cost.trim() === '' || Number.isNaN(parsedCost) || parsedCost < 0) {
+        next.cost = t.validation.invalidCost;
+      }
+    }
+
+    if (quickActionModal === 'maintenance') {
+      if (!isValidIsoDate(date)) {
+        next.date = t.validation.invalidDate;
+      } else if (date < getTodayIso()) {
+        next.date = t.validation.pastDate;
+      }
+    }
+
+    return next;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    const nextErrors = validate();
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    const activeLocationId = locationId || locations[0]?.id || '';
 
     if (quickActionModal === 'ticket') {
       addTicket({
         title: title.trim(),
         description: notes.trim(),
         priority,
-        locationId,
+        locationId: activeLocationId,
         categoryEn: 'General IT',
         categoryAr: 'دعم فني عام',
       });
@@ -68,16 +126,16 @@ export const QuickActionModal: React.FC = () => {
         name: title.trim(),
         model: secondary.trim(),
         categoryKey: assetCat,
-        locationId,
-        valueEgp: Number(cost) || 45000,
+        locationId: activeLocationId,
+        valueEgp: Math.round(Number(cost)),
       });
     } else if (quickActionModal === 'request') {
       addRequest({
         itemName: title.trim(),
-        quantity: Math.max(1, Number(qty) || 1),
-        estimatedCostEgp: Number(cost) || 0,
+        quantity: Number(qty),
+        estimatedCostEgp: Math.round(Number(cost)),
         priority,
-        locationId,
+        locationId: activeLocationId,
       });
     } else if (quickActionModal === 'maintenance') {
       addMaintenance({
@@ -85,7 +143,7 @@ export const QuickActionModal: React.FC = () => {
         assetTag: secondary.trim(),
         vendor: notes.trim(),
         scheduledDate: date,
-        locationId,
+        locationId: activeLocationId,
       });
     }
 
@@ -97,6 +155,7 @@ export const QuickActionModal: React.FC = () => {
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="qa-modal-title"
     >
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
@@ -104,11 +163,14 @@ export const QuickActionModal: React.FC = () => {
         aria-hidden="true"
       />
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="relative z-10 w-full max-w-lg rounded-xl border border-line-strong bg-shell shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold text-ink">{headingMap[quickActionModal]}</h2>
+          <h2 id="qa-modal-title" className="text-base font-semibold text-ink">
+            {headingMap[quickActionModal]}
+          </h2>
           <button
             type="button"
             onClick={() => setQuickActionModal(null)}
@@ -126,15 +188,20 @@ export const QuickActionModal: React.FC = () => {
                 ? t.quickModal.assetNameLabel
                 : quickActionModal === 'request'
                   ? t.quickModal.itemLabel
-                  : t.quickModal.subjectLabel}
+                  : t.quickModal.subjectLabel}{' '}
+              <span className="text-[#EF4444]" aria-hidden="true">*</span>
             </label>
             <input
               id="qa-title"
               type="text"
-              required
               autoFocus
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              aria-invalid={Boolean(errors.title)}
+              aria-describedby={errors.title ? 'qa-title-err' : undefined}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }));
+              }}
               placeholder={
                 quickActionModal === 'asset'
                   ? t.quickModal.assetNamePlaceholder
@@ -142,8 +209,17 @@ export const QuickActionModal: React.FC = () => {
                     ? t.quickModal.itemPlaceholder
                     : t.quickModal.subjectPlaceholder
               }
-              className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className={`h-9 w-full rounded-lg border bg-surface-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:outline-none ${
+                errors.title
+                  ? 'border-[#EF4444] focus:border-[#EF4444]'
+                  : 'border-line focus:border-accent'
+              }`}
             />
+            {errors.title && (
+              <p id="qa-title-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                {errors.title}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -157,7 +233,7 @@ export const QuickActionModal: React.FC = () => {
                 onChange={(e) => setLocationId(e.target.value)}
                 className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 text-xs text-ink focus:border-accent focus:outline-none"
               >
-                {LOCATIONS_DATA.map((loc) => (
+                {locations.map((loc) => (
                   <option key={loc.id} value={loc.id}>
                     {loc.name[language]}
                   </option>
@@ -192,7 +268,7 @@ export const QuickActionModal: React.FC = () => {
                 <select
                   id="qa-cat"
                   value={assetCat}
-                  onChange={(e) => setAssetCat(e.target.value as AssetRecord['categoryKey'])}
+                  onChange={(e) => setAssetCat(e.target.value as AssetCategoryKey)}
                   className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 text-xs text-ink focus:border-accent focus:outline-none"
                 >
                   <option value="laptops">{t.categories.laptops}</option>
@@ -207,15 +283,31 @@ export const QuickActionModal: React.FC = () => {
             {quickActionModal === 'maintenance' && (
               <div>
                 <label htmlFor="qa-date" className="mb-1.5 block font-medium text-ink-secondary">
-                  {t.quickModal.scheduledDateLabel}
+                  {t.quickModal.scheduledDateLabel}{' '}
+                  <span className="text-[#EF4444]" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="qa-date"
                   type="date"
+                  min={getTodayIso()}
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  aria-invalid={Boolean(errors.date)}
+                  aria-describedby={errors.date ? 'qa-date-err' : undefined}
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
+                  }}
+                  className={`h-9 w-full rounded-lg border bg-surface-elevated px-3 font-mono text-xs text-ink focus:outline-none ${
+                    errors.date
+                      ? 'border-[#EF4444] focus:border-[#EF4444]'
+                      : 'border-line focus:border-accent'
+                  }`}
                 />
+                {errors.date && (
+                  <p id="qa-date-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                    {errors.date}
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -237,16 +329,32 @@ export const QuickActionModal: React.FC = () => {
               </div>
               <div>
                 <label htmlFor="qa-val" className="mb-1.5 block font-medium text-ink-secondary">
-                  {t.quickModal.estCostLabel}
+                  {t.quickModal.assetValueLabel}{' '}
+                  <span className="text-[#EF4444]" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="qa-val"
                   type="number"
                   min="0"
+                  step="100"
                   value={cost}
-                  onChange={(e) => setCost(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  aria-invalid={Boolean(errors.cost)}
+                  aria-describedby={errors.cost ? 'qa-cost-err' : undefined}
+                  onChange={(e) => {
+                    setCost(e.target.value);
+                    if (errors.cost) setErrors((prev) => ({ ...prev, cost: undefined }));
+                  }}
+                  className={`h-9 w-full rounded-lg border bg-surface-elevated px-3 font-mono text-xs text-ink focus:outline-none ${
+                    errors.cost
+                      ? 'border-[#EF4444] focus:border-[#EF4444]'
+                      : 'border-line focus:border-accent'
+                  }`}
                 />
+                {errors.cost && (
+                  <p id="qa-cost-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                    {errors.cost}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -255,29 +363,61 @@ export const QuickActionModal: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="qa-qty" className="mb-1.5 block font-medium text-ink-secondary">
-                  {t.quickModal.quantityLabel}
+                  {t.quickModal.quantityLabel}{' '}
+                  <span className="text-[#EF4444]" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="qa-qty"
                   type="number"
                   min="1"
+                  step="1"
                   value={qty}
-                  onChange={(e) => setQty(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  aria-invalid={Boolean(errors.qty)}
+                  aria-describedby={errors.qty ? 'qa-qty-err' : undefined}
+                  onChange={(e) => {
+                    setQty(e.target.value);
+                    if (errors.qty) setErrors((prev) => ({ ...prev, qty: undefined }));
+                  }}
+                  className={`h-9 w-full rounded-lg border bg-surface-elevated px-3 font-mono text-xs text-ink focus:outline-none ${
+                    errors.qty
+                      ? 'border-[#EF4444] focus:border-[#EF4444]'
+                      : 'border-line focus:border-accent'
+                  }`}
                 />
+                {errors.qty && (
+                  <p id="qa-qty-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                    {errors.qty}
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor="qa-cost" className="mb-1.5 block font-medium text-ink-secondary">
-                  {t.quickModal.estCostLabel}
+                  {t.quickModal.estCostLabel}{' '}
+                  <span className="text-[#EF4444]" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="qa-cost"
                   type="number"
                   min="0"
+                  step="100"
                   value={cost}
-                  onChange={(e) => setCost(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-line bg-surface-elevated px-3 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                  aria-invalid={Boolean(errors.cost)}
+                  aria-describedby={errors.cost ? 'qa-cost-err' : undefined}
+                  onChange={(e) => {
+                    setCost(e.target.value);
+                    if (errors.cost) setErrors((prev) => ({ ...prev, cost: undefined }));
+                  }}
+                  className={`h-9 w-full rounded-lg border bg-surface-elevated px-3 font-mono text-xs text-ink focus:outline-none ${
+                    errors.cost
+                      ? 'border-[#EF4444] focus:border-[#EF4444]'
+                      : 'border-line focus:border-accent'
+                  }`}
                 />
+                {errors.cost && (
+                  <p id="qa-cost-err" className="mt-1 text-[11px] text-[#B91C1C] dark:text-[#F87171]">
+                    {errors.cost}
+                  </p>
+                )}
               </div>
             </div>
           )}

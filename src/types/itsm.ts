@@ -20,8 +20,24 @@ export type TicketStatus = 'open' | 'in_progress' | 'pending' | 'resolved' | 'cl
 export type PriorityLevel = 'critical' | 'high' | 'medium' | 'low';
 export type AssetStatus = 'in_use' | 'available' | 'maintenance' | 'retired';
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
-export type RequestStatus = 'pending_approval' | 'approved' | 'ordered' | 'fulfilled';
+export type RequestStatus =
+  | 'pending_approval'
+  | 'approved'
+  | 'declined'
+  | 'ordered'
+  | 'fulfilled';
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
+export type MaintenanceStatus = 'scheduled' | 'in_progress' | 'completed';
+
+export type InventoryCategoryKey =
+  | 'laptops'
+  | 'monitors'
+  | 'networking'
+  | 'peripherals'
+  | 'spare_parts'
+  | 'licenses';
+
+export type AssetCategoryKey = 'laptops' | 'servers' | 'networking' | 'monitors' | 'mobile';
 
 export interface BilingualText {
   en: string;
@@ -62,7 +78,9 @@ export interface TicketRecord {
   assigneeInitials: string;
   slaRemainingMinutes: number; // negative means breached
   slaTargetLabel: string;
-  createdAt: string; // ISO date string
+  firstResponseMinutes: number;
+  resolutionHours: number;
+  createdAt: string; // ISO date string YYYY-MM-DD
   daysAgo: number;
   relativeTime: BilingualText;
 }
@@ -71,7 +89,7 @@ export interface InventoryItem {
   id: string;
   sku: string;
   name: BilingualText;
-  categoryKey: 'laptops' | 'monitors' | 'networking' | 'peripherals' | 'spare_parts' | 'licenses';
+  categoryKey: InventoryCategoryKey;
   category: BilingualText;
   locationId: string;
   location: BilingualText;
@@ -87,7 +105,7 @@ export interface AssetRecord {
   name: BilingualText;
   model: string;
   serial: string;
-  categoryKey: 'laptops' | 'servers' | 'networking' | 'monitors' | 'mobile';
+  categoryKey: AssetCategoryKey;
   category: BilingualText;
   status: AssetStatus;
   assignedTo: BilingualText;
@@ -107,6 +125,7 @@ export interface TaskItem {
   assignee: BilingualText;
   status: TaskStatus;
   locationId: string;
+  daysAgo: number;
 }
 
 export interface RequestedItemRecord {
@@ -119,6 +138,7 @@ export interface RequestedItemRecord {
   status: RequestStatus;
   priority: PriorityLevel;
   locationId: string;
+  daysAgo: number;
   requestedAt: BilingualText;
 }
 
@@ -130,17 +150,19 @@ export interface NotificationItem {
   time: BilingualText;
   read: boolean;
   targetSection: NavSection;
+  locationId?: string;
 }
 
 export interface MaintenanceRecord {
   id: string;
   title: BilingualText;
   assetTag: string;
+  locationId: string;
   location: BilingualText;
   vendor: BilingualText;
   scheduledDate: string;
   type: BilingualText;
-  status: 'scheduled' | 'in_progress' | 'completed';
+  status: MaintenanceStatus;
 }
 
 export interface EmployeeRecord {
@@ -149,6 +171,7 @@ export interface EmployeeRecord {
   name: BilingualText;
   role: BilingualText;
   department: BilingualText;
+  locationId: string;
   location: BilingualText;
   email: string;
   assignedAssets: number;
@@ -188,4 +211,35 @@ export interface VendorRecord {
   activeContracts: number;
 }
 
+export interface MonthlyTrendPoint {
+  month: BilingualText;
+  created: number;
+  resolved: number;
+  sla: number;
+}
+
+export interface WorkspaceDataset {
+  workspace: TenantWorkspace;
+  currentUser: UserProfile;
+  locations: LocationRecord[];
+  tickets: TicketRecord[];
+  assets: AssetRecord[];
+  inventory: InventoryItem[];
+  tasks: TaskItem[];
+  requests: RequestedItemRecord[];
+  notifications: NotificationItem[];
+  maintenance: MaintenanceRecord[];
+  employees: EmployeeRecord[];
+  departments: DepartmentRecord[];
+  vendors: VendorRecord[];
+  monthlyTrends: MonthlyTrendPoint[];
+}
+
+export interface ItsmRepository {
+  getWorkspaces(): TenantWorkspace[];
+  getWorkspaceDataset(workspaceId: string): WorkspaceDataset;
+}
+
 export type QuickActionType = 'ticket' | 'asset' | 'request' | 'maintenance';
+
+export type DirectoryEntityType = 'employees' | 'departments' | 'locations' | 'vendors';

@@ -9,6 +9,7 @@ import { DirectoryModuleView } from './components/views/DirectoryModuleView';
 import { ReportsView } from './components/views/ReportsView';
 import { SettingsView } from './components/views/SettingsView';
 import { TicketDetailDrawer } from './components/modals/TicketDetailDrawer';
+import { AssetDetailDrawer } from './components/modals/AssetDetailDrawer';
 import { QuickActionModal } from './components/modals/QuickActionModal';
 
 const ActiveWorkspace: React.FC = () => {
@@ -47,6 +48,7 @@ const ActiveWorkspace: React.FC = () => {
     <AppShell>
       {renderSection()}
       <TicketDetailDrawer />
+      <AssetDetailDrawer />
       <QuickActionModal />
     </AppShell>
   );

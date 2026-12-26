@@ -7,15 +7,38 @@ import { Card } from '../ui/Card';
 import { StatusText } from '../ui/StatusText';
 import { EmptyState } from '../ui/EmptyState';
 
-export const AssetsView: React.FC = () => {
-  const { language, t, assets, setQuickActionModal } = useApp();
-  const [statusFilter, setStatusFilter] = useState<'all' | AssetStatus>('all');
+type AssetSort = 'tag' | 'value_desc';
 
-  const filtered = useMemo(
-    () =>
-      assets.filter((item) => (statusFilter === 'all' ? true : item.status === statusFilter)),
-    [assets, statusFilter]
-  );
+export const AssetsView: React.FC = () => {
+  const {
+    language,
+    t,
+    assets,
+    globalSearch,
+    setGlobalSearch,
+    setSelectedAssetId,
+    setQuickActionModal,
+  } = useApp();
+  const [statusFilter, setStatusFilter] = useState<'all' | AssetStatus>('all');
+  const [sortBy, setSortBy] = useState<AssetSort>('tag');
+
+  const query = globalSearch.trim().toLowerCase();
+
+  const filtered = useMemo(() => {
+    const list = assets.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (query) {
+        const hay = `${item.tag} ${item.name.en} ${item.name.ar} ${item.model} ${item.serial} ${item.assignedTo.en} ${item.assignedTo.ar} ${item.location.en} ${item.location.ar} ${item.category.en} ${item.category.ar}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'value_desc') return b.valueEgp - a.valueEgp;
+      return a.tag.localeCompare(b.tag);
+    });
+  }, [assets, statusFilter, query, sortBy]);
 
   const tabs: Array<'all' | AssetStatus> = ['all', 'in_use', 'available', 'maintenance', 'retired'];
 
@@ -37,21 +60,33 @@ export const AssetsView: React.FC = () => {
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-line px-5 py-3">
-          {tabs.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                statusFilter === st
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
-              }`}
-            >
-              {st === 'all' ? t.dashboard.allFilter : t.statuses[st]}
-            </button>
-          ))}
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {tabs.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  statusFilter === st
+                    ? 'bg-accent-soft text-accent'
+                    : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
+                }`}
+              >
+                {st === 'all' ? t.dashboard.allFilter : t.statuses[st]}
+              </button>
+            ))}
+          </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as AssetSort)}
+            aria-label={t.common.sortBy}
+            className="h-8 self-start rounded-lg border border-line bg-surface-elevated px-2.5 text-xs text-ink focus:border-accent focus:outline-none sm:self-auto"
+          >
+            <option value="tag">{t.modules.sortTagAsc}</option>
+            <option value="value_desc">{t.modules.sortValueDesc}</option>
+          </select>
         </div>
 
         {filtered.length === 0 ? (
@@ -59,7 +94,10 @@ export const AssetsView: React.FC = () => {
             title={t.common.noResultsTitle}
             subtitle={t.common.noResultsSubtitle}
             actionLabel={t.common.resetFilters}
-            onAction={() => setStatusFilter('all')}
+            onAction={() => {
+              setStatusFilter('all');
+              setGlobalSearch('');
+            }}
           />
         ) : (
           <div className="overflow-x-auto">
@@ -77,7 +115,18 @@ export const AssetsView: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-line">
                 {filtered.map((item) => (
-                  <tr key={item.id} className="transition-colors hover:bg-surface-hover">
+                  <tr
+                    key={item.id}
+                    tabIndex={0}
+                    onClick={() => setSelectedAssetId(item.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedAssetId(item.id);
+                      }
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+                  >
                     <td className="px-5 py-3.5 font-mono text-ink-muted tabular-nums whitespace-nowrap">
                       {item.tag}
                     </td>
